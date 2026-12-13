@@ -13,6 +13,9 @@
   含みます。Skill側の著作権表示とライセンス（Copyright (c) 2026 YanTKYS、MIT）は下記の許諾文と
   同一内容で、`h-prime-ui.zip` 同梱の LICENSE にも元のまま残してあります。
 
+  詳細画面の「暦で見る」は、糸満意匠室 itoman-koyomi-ui Skill（開発版0.2.0、MIT、Copyright (c) 2026 YanTKYS）の
+  設計指示に基づく独立実装です。Skillの文章・コードは転用せず、基準色の値と設計方針のみを参照しています。
+
   MIT License
 
   Copyright (c) 2026 YanTKYS
@@ -506,8 +509,271 @@
     margin-top:var(--space-6);
   }
 
+  /* ---------- 暦で見る（日日のこよみ） ----------
+     詳細画面の「履歴」の前に置く、月の暦・週の帯・選択日の記録。
+     色は Skill の基準色（紅・地色・葉の緑）を既存の標準テーマに合わせて使う。 */
+  :root{
+    --koyomi-main:#b0245e;
+    --koyomi-ground:#f8e6ee;
+    /* Skill の補助色 #4f7a3a は地色（#f8e6ee）の上で 4.2:1 のため、小さな文字用に濃くして 4.8:1 にする */
+    --koyomi-leaf:#47702f;
+    --koyomi-mincho:'BIZ UDPMincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif CJK JP','Noto Serif JP',serif;
+  }
+  .sr-only{
+    position:absolute;
+    width:1px;
+    height:1px;
+    margin:-1px;
+    padding:0;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+  .koyomi{ margin-bottom:var(--space-6); }
+  .koyomi-body{
+    display:grid;
+    grid-template-columns:minmax(300px,380px) minmax(0,1fr);
+    gap:var(--space-5);
+    align-items:start;
+  }
+  .koyomi-cap{
+    font-size:11.5px;
+    color:var(--text-muted);
+    letter-spacing:.04em;
+  }
+  .koyomi-nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:var(--space-2);
+    margin-bottom:var(--space-1);
+  }
+  .koyomi-month-title{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    line-height:1.25;
+  }
+  .koyomi-month-name{
+    font-family:var(--koyomi-mincho);
+    font-size:20px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .koyomi-nav-sub{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:var(--space-1) var(--space-2);
+    margin-bottom:var(--space-1);
+    font-size:12.5px;
+    color:var(--text-muted);
+  }
+  .koyomi-legend{
+    margin:var(--space-2) 0 0;
+    font-size:12px;
+    color:var(--text-muted);
+  }
+  .cal-grid{
+    table-layout:fixed;
+    border-collapse:separate;
+    border-spacing:3px;
+    margin:0 -3px;
+    width:calc(100% + 6px);
+  }
+  .cal-grid th{
+    padding:2px 0 4px;
+    font-size:12px;
+    font-weight:600;
+    color:var(--text-muted);
+  }
+  .cal-grid td{ padding:0; }
+  .cal-day,
+  .wk-day{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    padding:2px 0;
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    background:var(--surface);
+    color:var(--text);
+    font:inherit;
+    line-height:1.2;
+    cursor:pointer;
+  }
+  .cal-day{ min-height:50px; }
+  .cal-num,
+  .wk-num{
+    font-family:var(--koyomi-mincho);
+    font-size:18px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .cal-cnt,
+  .wk-cnt{
+    min-height:1.2em;
+    font-size:11px;
+    font-weight:700;
+    color:var(--koyomi-leaf);
+    font-variant-numeric:tabular-nums;
+  }
+  .cal-day.has-rec,
+  .wk-day.has-rec{
+    background:var(--koyomi-ground);
+    border-color:var(--border-strong);
+  }
+  .cal-day:hover,
+  .wk-day:hover{ border-color:var(--koyomi-main); }
+  .cal-day.is-today,
+  .wk-day.is-today{ box-shadow:inset 0 -3px 0 var(--koyomi-leaf); }
+  .cal-day[aria-pressed="true"],
+  .wk-day[aria-pressed="true"]{
+    background:var(--koyomi-main);
+    border-color:var(--koyomi-main);
+    color:#fff;
+  }
+  .cal-day[aria-pressed="true"] .cal-cnt,
+  .wk-day[aria-pressed="true"] .wk-cnt,
+  .wk-day[aria-pressed="true"] .wk-wd,
+  .wk-day[aria-pressed="true"] .wk-mon{ color:#fff; }
+  .cal-day[aria-pressed="true"].is-today,
+  .wk-day[aria-pressed="true"].is-today{ box-shadow:inset 0 -3px 0 #fff; }
+
+  .koyomi-day{
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    background:var(--surface);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .kd-head{
+    padding:var(--space-3) var(--space-4);
+    background:var(--koyomi-ground);
+    border-bottom:1px solid var(--border);
+  }
+  .kd-date{
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:var(--space-1) var(--space-3);
+  }
+  .kd-num{
+    font-family:var(--koyomi-mincho);
+    font-size:44px;
+    font-weight:700;
+    line-height:1;
+    color:var(--koyomi-main);
+    font-variant-numeric:tabular-nums;
+  }
+  .kd-ymd{
+    font-size:15px;
+    font-weight:600;
+    font-variant-numeric:tabular-nums;
+  }
+  .kd-today{
+    padding:0 6px;
+    border:1px solid var(--koyomi-leaf);
+    border-radius:var(--radius-sm);
+    font-size:12px;
+    font-weight:600;
+    color:var(--koyomi-leaf);
+  }
+  .kd-body{ padding:var(--space-3) var(--space-4) var(--space-4); }
+  .kd-notice{
+    margin:0 0 var(--space-3);
+    padding:var(--space-2) var(--space-3);
+    border:1px solid var(--border-strong);
+    border-left:4px solid var(--koyomi-leaf);
+    font-size:12.5px;
+    color:var(--text);
+  }
+  .kd-week-cap{ display:block; margin-bottom:var(--space-1); }
+  .kd-week{
+    display:grid;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    gap:4px;
+    margin-bottom:var(--space-4);
+  }
+  .wk-day{ min-height:70px; padding:3px 0; }
+  .wk-wd,
+  .wk-mon{
+    font-size:11px;
+    color:var(--text-muted);
+  }
+  .wk-mon{ min-height:1.2em; }
+  .kd-recs-title{
+    display:flex;
+    align-items:baseline;
+    gap:var(--space-2);
+    margin:0 0 var(--space-2);
+    font-size:15px;
+    font-weight:700;
+  }
+  .kd-recs-n{
+    font-size:13px;
+    font-weight:700;
+    color:var(--koyomi-leaf);
+    font-variant-numeric:tabular-nums;
+  }
+  .kd-empty{
+    margin:0;
+    font-size:13px;
+    color:var(--text-muted);
+  }
+  .kd-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+  }
+  .kd-rec{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:var(--space-1) var(--space-3);
+    padding:var(--space-2) 0;
+    border-top:1px solid var(--border);
+  }
+  .kd-rec-body{ flex:1 1 180px; min-width:0; }
+  .kd-rec-no{
+    display:block;
+    font-size:11.5px;
+    font-weight:700;
+    color:var(--koyomi-leaf);
+  }
+  .kd-rec-memo{
+    font-size:13px;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .kd-rec-memo.is-none{ color:var(--text-muted); }
+  .kd-rec-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:2px;
+    flex-shrink:0;
+  }
+  .tl-entry{ scroll-margin-top:var(--space-6); }
+  .tl-entry:focus{ outline:none; }
+  .tl-entry:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .tl-entry.is-target .tl-content{
+    background:var(--koyomi-ground);
+    box-shadow:inset 4px 0 0 var(--koyomi-main);
+    padding-left:var(--space-2);
+  }
+
   @media (pointer:coarse){
     .btn, .btn-text, .btn-danger-text, .record-btn, select{ min-height:40px; }
+    .cal-day{ min-height:48px; }
+    .wk-day{ min-height:72px; }
+  }
+  @media (max-width:720px){
+    .koyomi-body{ grid-template-columns:minmax(0,1fr); gap:var(--space-4); }
   }
   @media (max-width:640px){
     .app{ padding:var(--space-4) var(--space-4) 60px; }
@@ -607,6 +873,23 @@
   html[data-theme="origami"] .tl-date{ font-family:var(--hp-mono); }
   html[data-theme="origami"] .tl-dot{ background:var(--hp-bar-fill); }
   html[data-theme="origami"] .tl-gap .tl-line{ background:var(--hp-line); }
+  /* 暦: 選択は葡萄色の塗り、数字は墨色明朝。補助の緑は折本の配色に合わせて墨寄りの色にする */
+  html[data-theme="origami"]{
+    --koyomi-main:var(--hp-grape);
+    --koyomi-ground:var(--accent-soft);
+    --koyomi-leaf:var(--hp-muted);
+  }
+  html[data-theme="origami"] .koyomi-day{ border-color:var(--hp-line); }
+  html[data-theme="origami"] .kd-head{ border-bottom-color:var(--hp-line); }
+  html[data-theme="origami"] .kd-num{ color:var(--hp-deep); }
+  html[data-theme="origami"] .kd-ymd,
+  html[data-theme="origami"] .kd-recs-title{ font-family:var(--hp-mincho); }
+  html[data-theme="origami"] .cal-day,
+  html[data-theme="origami"] .wk-day{ border-color:var(--hp-fold); }
+  html[data-theme="origami"] .cal-day.has-rec,
+  html[data-theme="origami"] .wk-day.has-rec{ border-color:var(--hp-line); }
+  html[data-theme="origami"] .cal-day[aria-pressed="true"],
+  html[data-theme="origami"] .wk-day[aria-pressed="true"]{ border-color:var(--hp-grape); }
   html[data-theme="origami"] dialog{ background:var(--hp-field); }
   html[data-theme="origami"] dialog::backdrop{ background:rgba(57,30,55,0.35); }
 
@@ -854,7 +1137,11 @@
     view: "list",          // "list" | "detail"
     currentItemId: null,
     sortMode: "elapsed_desc", // "elapsed_desc" | "recent_desc" | "name_asc"
-    theme: loadTheme()     // "standard" | "origami"
+    theme: loadTheme(),    // "standard" | "origami"
+    // 詳細画面の暦。選択日（YYYY-MM-DD）と表示月（YYYY-MM）は別の状態で、
+    // 月送りは表示月だけを変え、選択日は変えない。保存はしない（画面の状態のみ）。
+    selectedDate: null,
+    viewMonth: null
   };
 
   // Which item/record the open dialog is editing (null = adding a new one).
@@ -913,6 +1200,77 @@
 
   function pad2(n){
     return String(n).padStart(2, "0");
+  }
+
+  /* ---------------- Calendar date helpers (日日のこよみ) ----------------
+     日付は保存済みの "YYYY-MM-DD"（タイムゾーンなしの暦日）をそのまま使い、
+     計算はUTCの暦日で行う（夏時間などで日がずれない）。週の始まりは日曜。 */
+
+  var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+
+  function utcDateOf(y, m, d){
+    // Date.UTC は 0〜99年を1900年代に読み替えるので、年は別に設定する。
+    var dt = new Date(0);
+    dt.setUTCFullYear(y, m - 1, d);
+    return dt;
+  }
+
+  function parseYmd(s){
+    var p = s.split("-");
+    return { y: parseInt(p[0], 10), m: parseInt(p[1], 10), d: parseInt(p[2], 10) };
+  }
+
+  function ymdOf(dt){
+    return String(dt.getUTCFullYear()).padStart(4, "0") + "-" + pad2(dt.getUTCMonth() + 1) + "-" + pad2(dt.getUTCDate());
+  }
+
+  function addDaysStr(s, n){
+    var p = parseYmd(s);
+    return ymdOf(utcDateOf(p.y, p.m, p.d + n));
+  }
+
+  function weekdayOf(s){
+    var p = parseYmd(s);
+    return utcDateOf(p.y, p.m, p.d).getUTCDay();
+  }
+
+  function monthOf(s){
+    return s.slice(0, 7);
+  }
+
+  function daysInMonth(ym){
+    var y = parseInt(ym.slice(0, 4), 10), m = parseInt(ym.slice(5, 7), 10);
+    return utcDateOf(y, m + 1, 0).getUTCDate();
+  }
+
+  // 年が1〜9999の範囲を出る移動は、その場にとどまる。
+  function shiftMonth(ym, n){
+    var y = parseInt(ym.slice(0, 4), 10), m = parseInt(ym.slice(5, 7), 10);
+    var dt = utcDateOf(y, m + n, 1);
+    var ny = dt.getUTCFullYear();
+    if (ny < 1 || ny > 9999) return ym;
+    return ymdOf(dt).slice(0, 7);
+  }
+
+  // 同じ日付番号で月をずらす（31日→30日までの月は月末に丸める）。
+  function shiftDateByMonth(s, n){
+    var ym = shiftMonth(monthOf(s), n);
+    if (ym === monthOf(s)) return s;
+    var day = Math.min(parseYmd(s).d, daysInMonth(ym));
+    return ym + "-" + pad2(day);
+  }
+
+  function formatMonthLabel(ym){
+    return parseInt(ym.slice(0, 4), 10) + "年" + parseInt(ym.slice(5, 7), 10) + "月";
+  }
+
+  function formatDateWithWeekday(s){
+    return formatDateDisplay(s) + "（" + WEEKDAYS[weekdayOf(s)] + "）";
+  }
+
+  function formatDateLong(s){
+    var p = parseYmd(s);
+    return p.y + "年" + p.m + "月" + p.d + "日" + WEEKDAYS[weekdayOf(s)] + "曜日";
   }
 
   /* ---------------- Stats ---------------- */
@@ -1328,12 +1686,178 @@
 
   /* ---------------- Rendering: detail view ---------------- */
 
+  /* ---------------- Rendering: 暦で見る（日日のこよみ） ---------------- */
+
+  function recordsByDate(stats){
+    var map = {};
+    stats.records.forEach(function(rec){
+      (map[rec.date] = map[rec.date] || []).push(rec);
+    });
+    return map;
+  }
+
+  // 日付ボタンの読み上げ名。件数は「記録なし」と「N件」を必ず言葉で示す。
+  function dayLabel(date, count, today){
+    return formatDateLong(date) + "、" + (count > 0 ? "記録" + count + "件" : "記録なし") +
+      (date === today ? "、今日" : "");
+  }
+
+  function monthGridHtml(byDate, today){
+    var vm = state.viewMonth;
+    var total = daysInMonth(vm);
+    // Tabでは1つだけ止まり（選択日、表示月に無ければ1日）、日付間は矢印キーで動く。
+    var tabDate = monthOf(state.selectedDate) === vm ? state.selectedDate : vm + "-01";
+    var lead = weekdayOf(vm + "-01");
+
+    var html = '<table class="cal-grid" aria-label="' + formatMonthLabel(vm) + 'の暦">';
+    html += '<thead><tr>';
+    WEEKDAYS.forEach(function(w){
+      html += '<th scope="col" abbr="' + w + '曜日">' + w + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+
+    var cells = lead + total;
+    var rows = Math.ceil(cells / 7);
+    for (var r = 0; r < rows; r++){
+      html += '<tr>';
+      for (var c = 0; c < 7; c++){
+        var day = r * 7 + c - lead + 1;
+        if (day < 1 || day > total){
+          html += '<td></td>';
+          continue;
+        }
+        var date = vm + "-" + pad2(day);
+        var count = (byDate[date] || []).length;
+        var cls = "cal-day" + (count > 0 ? " has-rec" : "") + (date === today ? " is-today" : "");
+        html += '<td><button type="button" class="' + cls + '" data-action="select-day" data-date="' + date +
+          '" aria-pressed="' + (date === state.selectedDate ? "true" : "false") +
+          '" tabindex="' + (date === tabDate ? "0" : "-1") +
+          '" aria-label="' + dayLabel(date, count, today) + '">' +
+          '<span class="cal-num">' + day + '</span>' +
+          '<span class="cal-cnt" aria-hidden="true">' + (count > 0 ? count + "件" : "") + '</span>' +
+          '</button></td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+    return html;
+  }
+
+  // 選択日を含む週（日曜始まり）。月をまたぐ週もそのまま7日並べる。
+  function weekBandHtml(byDate, today){
+    var start = addDaysStr(state.selectedDate, -weekdayOf(state.selectedDate));
+    var end = addDaysStr(start, 6);
+    var html = '<span class="koyomi-cap kd-week-cap">選択日を含む週（' + formatDateDisplay(start) + '〜' + formatDateDisplay(end) + '）</span>';
+    html += '<div class="kd-week" role="group" aria-label="選択日を含む週">';
+    for (var i = 0; i < 7; i++){
+      var date = addDaysStr(start, i);
+      var count = (byDate[date] || []).length;
+      var p = parseYmd(date);
+      var cls = "wk-day" + (count > 0 ? " has-rec" : "") + (date === today ? " is-today" : "");
+      html += '<button type="button" class="' + cls + '" data-action="select-day" data-date="' + date +
+        '" aria-pressed="' + (date === state.selectedDate ? "true" : "false") +
+        '" aria-label="' + dayLabel(date, count, today) + '">' +
+        '<span class="wk-mon" aria-hidden="true">' + (i === 0 || p.d === 1 ? p.m + "月" : "") + '</span>' +
+        '<span class="wk-wd" aria-hidden="true">' + WEEKDAYS[i] + '</span>' +
+        '<span class="wk-num" aria-hidden="true">' + p.d + '</span>' +
+        '<span class="wk-cnt" aria-hidden="true">' + (count > 0 ? count + "件" : "－") + '</span>' +
+        '</button>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function dayRecordsHtml(byDate){
+    var recs = (byDate[state.selectedDate] || []).slice().reverse(); // 履歴と同じ並び
+    if (recs.length === 0){
+      return '<h3 class="kd-recs-title">記録なし</h3>' +
+        '<p class="kd-empty">この日に登録された記録はありません。</p>';
+    }
+    var html = '<h3 class="kd-recs-title">この日の記録<span class="kd-recs-n">' + recs.length + '件</span></h3>';
+    html += '<ul class="kd-list">';
+    recs.forEach(function(rec, idx){
+      var nth = recs.length > 1 ? "（" + (idx + 1) + "件目）" : "";
+      var dateText = formatDateDisplay(rec.date);
+      html += '<li class="kd-rec">';
+      html += '<div class="kd-rec-body">';
+      if (recs.length > 1){
+        html += '<span class="kd-rec-no">' + recs.length + '件中 ' + (idx + 1) + '件目</span>';
+      }
+      html += rec.memo
+        ? '<div class="kd-rec-memo">' + escapeHtml(rec.memo) + '</div>'
+        : '<div class="kd-rec-memo is-none">メモなし</div>';
+      html += '</div>';
+      html += '<div class="kd-rec-actions">';
+      html += '<button type="button" class="btn-text" data-action="show-in-history" data-record-id="' + rec.id + '" aria-label="' + dateText + 'の記録' + nth + 'を履歴で見る">履歴で見る</button>';
+      html += '<button type="button" class="btn-text" data-action="edit-record" data-id="' + state.currentItemId + '" data-record-id="' + rec.id + '" aria-label="' + dateText + 'の記録' + nth + 'を編集">編集</button>';
+      html += '<button type="button" class="btn-danger-text" data-action="delete-record" data-id="' + state.currentItemId + '" data-record-id="' + rec.id + '" aria-label="' + dateText + 'の記録' + nth + 'を削除">削除</button>';
+      html += '</div>';
+      html += '</li>';
+    });
+    html += '</ul>';
+    return html;
+  }
+
+  function koyomiBodyHtml(stats){
+    var byDate = recordsByDate(stats);
+    var today = todayStr();
+    var vm = state.viewMonth;
+    var sel = state.selectedDate;
+
+    // 表示月の集計（記録のある日数と件数）。選択日の記録とは別に数える。
+    var monthDays = 0, monthCount = 0;
+    Object.keys(byDate).forEach(function(d){
+      if (monthOf(d) === vm){ monthDays++; monthCount += byDate[d].length; }
+    });
+    var monthSum = monthCount > 0
+      ? "この月の記録 " + monthCount + "件（" + monthDays + "日）"
+      : "この月の記録なし";
+
+    var html = '<div class="koyomi-month">';
+    html += '<div class="koyomi-nav">';
+    html += '<button type="button" class="btn" data-action="month-prev" aria-label="前の月（' + formatMonthLabel(shiftMonth(vm, -1)) + '）を表示">‹ 前月</button>';
+    html += '<div class="koyomi-month-title"><span class="koyomi-cap">表示月</span><span class="koyomi-month-name">' + formatMonthLabel(vm) + '</span></div>';
+    html += '<button type="button" class="btn" data-action="month-next" aria-label="次の月（' + formatMonthLabel(shiftMonth(vm, 1)) + '）を表示">次月 ›</button>';
+    html += '</div>';
+    html += '<div class="koyomi-nav-sub"><span>' + monthSum + '</span>';
+    html += '<button type="button" class="btn-text" data-action="month-today">今日の月を表示</button></div>';
+    html += monthGridHtml(byDate, today);
+    html += '<p class="koyomi-legend">塗りは選択日、下線は今日、件数つきの日は記録あり。月を送っても選択日は変わりません。</p>';
+    html += '</div>';
+
+    html += '<div class="koyomi-day">';
+    html += '<div class="kd-head"><span class="koyomi-cap">選択日</span>';
+    html += '<div class="kd-date"><span class="kd-num">' + parseYmd(sel).d + '</span>';
+    html += '<span class="kd-ymd">' + formatDateWithWeekday(sel) + '</span>';
+    if (sel === today) html += '<span class="kd-today">今日</span>';
+    html += '</div></div>';
+    html += '<div class="kd-body">';
+    if (monthOf(sel) !== vm){
+      html += '<p class="kd-notice">表示中の月は' + formatMonthLabel(vm) + 'です。選択日は' + formatMonthLabel(monthOf(sel)) + 'のままです。 ' +
+        '<button type="button" class="btn-text" data-action="month-to-selected">選択日の月を表示</button></p>';
+    }
+    html += weekBandHtml(byDate, today);
+    html += dayRecordsHtml(byDate);
+    html += '</div></div>';
+    return html;
+  }
+
+  function renderKoyomi(stats){
+    return '<section class="koyomi" id="koyomi" aria-labelledby="koyomiTitle">' +
+      '<h2 class="section-label" id="koyomiTitle">暦で見る</h2>' +
+      '<div class="koyomi-body" id="koyomiBody">' + koyomiBodyHtml(stats) + '</div>' +
+      '<p class="sr-only" id="koyomiStatus" role="status" aria-live="polite"></p>' +
+      '</section>';
+  }
+
+  /* ---------------- Rendering: timeline ---------------- */
+
   function renderTimeline(stats){
     if (!stats.hasRecords) return "";
     var records = stats.records.slice().reverse(); // newest first
     var html = '<div class="timeline">';
     records.forEach(function(rec, idx){
-      html += '<div class="tl-entry">';
+      html += '<div class="tl-entry" tabindex="-1" data-record-id="' + rec.id + '">';
       html += '<div class="tl-rail"><span class="tl-dot"></span></div>';
       html += '<div class="tl-content">';
       html += '<div><div class="tl-date">' + formatDateDisplay(rec.date) + '</div>';
@@ -1342,6 +1866,7 @@
       }
       html += '</div>';
       html += '<div class="tl-actions">';
+      html += '<button type="button" class="btn-text" data-action="show-in-calendar" data-date="' + rec.date + '" data-record-id="' + rec.id + '" aria-label="' + formatDateDisplay(rec.date) + 'の記録を暦で見る">暦で見る</button>';
       html += '<button type="button" class="btn-text" data-action="edit-record" data-id="' + state.currentItemId + '" data-record-id="' + rec.id + '" aria-label="' + formatDateDisplay(rec.date) + 'の記録を編集">編集</button>';
       html += '<button type="button" class="btn-danger-text" data-action="delete-record" data-id="' + state.currentItemId + '" data-record-id="' + rec.id + '" aria-label="' + formatDateDisplay(rec.date) + 'の記録を削除">削除</button>';
       html += '</div>';
@@ -1371,6 +1896,12 @@
       return;
     }
     var stats = computeStats(item);
+
+    // 初めて開いたときの選択日は前回実施日、表示月はその月。
+    if (stats.hasRecords){
+      if (!state.selectedDate) state.selectedDate = stats.lastDate;
+      if (!state.viewMonth) state.viewMonth = monthOf(state.selectedDate);
+    }
 
     var html = '<button type="button" class="back-link" data-action="back">← 一覧に戻る</button>';
     html += '<div class="detail-header">';
@@ -1412,6 +1943,8 @@
       } else {
         html += '<p class="stat-note">記録が2件以上になると、間隔の統計が表示されます。</p>';
       }
+
+      html += renderKoyomi(stats);
 
       html += '<h2 class="section-label">履歴</h2>';
       html += renderTimeline(stats);
@@ -1487,6 +2020,8 @@
   function openDetail(itemId){
     state.view = "detail";
     state.currentItemId = itemId;
+    state.selectedDate = null;
+    state.viewMonth = null;
     renderApp();
     focusSelector('[data-action="back"]');
   }
@@ -1495,6 +2030,8 @@
     var leftItemId = state.currentItemId;
     state.view = "list";
     state.currentItemId = null;
+    state.selectedDate = null;
+    state.viewMonth = null;
     renderApp();
     if (leftItemId) focusSelector('.card-name-btn[data-id="' + leftItemId + '"]');
   }
@@ -1522,13 +2059,85 @@
     if (record) openRecordDialog(itemId, record);
   }
 
-  function deleteRecord(itemId, recordId){
+  function deleteRecord(itemId, recordId, fromCalendar){
     var item = findItem(itemId);
     if (!item) return;
     if (!window.confirm("この記録を削除します。よろしいですか？")) return;
     item.records = item.records.filter(function(r){ return r.id !== recordId; });
     saveData();
     renderApp();
+    // 暦の選択日から削除したときは、選択日に戻す（同じ日の記録は残る／「記録なし」になる）。
+    if (fromCalendar && state.selectedDate){
+      focusSelector('.cal-day[data-date="' + state.selectedDate + '"]');
+    }
+  }
+
+  /* ---------------- Actions: 暦（日日のこよみ） ---------------- */
+
+  // 暦の部分だけを描き直す。画面全体を作り直すと、スクロール位置とフォーカスを失うため。
+  function refreshKoyomi(focusTarget, statusMessage){
+    var body = byId("koyomiBody");
+    var item = findItem(state.currentItemId);
+    if (!body || !item) return;
+    var stats = computeStats(item);
+    if (!stats.hasRecords){
+      renderDetail();
+      return;
+    }
+    body.innerHTML = koyomiBodyHtml(stats);
+    var target = document.querySelector(".tl-entry.is-target");
+    if (target) target.classList.remove("is-target");
+    if (statusMessage) byId("koyomiStatus").textContent = statusMessage;
+    if (focusTarget) focusSelector(focusTarget);
+  }
+
+  function dayButtonSelector(date, inWeek){
+    return (inWeek ? ".wk-day" : ".cal-day") + '[data-date="' + date + '"]';
+  }
+
+  // 選択日だけを変える。選択日が表示月の外（週の帯で月をまたぐ日）のときだけ、
+  // その日が見えるよう表示月を合わせ、そのことを伝える。
+  function selectDay(date, inWeek){
+    var msg = "選択日を" + formatDateWithWeekday(date) + "にしました。";
+    if (monthOf(date) !== state.viewMonth){
+      state.viewMonth = monthOf(date);
+      msg += "表示月を" + formatMonthLabel(state.viewMonth) + "に合わせました。";
+    }
+    state.selectedDate = date;
+    refreshKoyomi(dayButtonSelector(date, inWeek), msg);
+  }
+
+  // 月送りは表示月だけを変え、選択日は変えない。
+  function changeViewMonth(ym, focusTarget){
+    if (ym === state.viewMonth) return;
+    state.viewMonth = ym;
+    refreshKoyomi(focusTarget, "表示月を" + formatMonthLabel(ym) + "にしました。選択日は" +
+      formatDateWithWeekday(state.selectedDate) + "のままです。");
+  }
+
+  function focusAndShow(el){
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    el.focus({ preventScroll: true });
+  }
+
+  // 暦の選択日の記録から、履歴の同じ記録へ移る（実際にスクロールしてフォーカスする）。
+  function showInHistory(recordId){
+    var entry = document.querySelector('.tl-entry[data-record-id="' + recordId + '"]');
+    if (!entry) return;
+    var prev = document.querySelector(".tl-entry.is-target");
+    if (prev) prev.classList.remove("is-target");
+    entry.classList.add("is-target");
+    focusAndShow(entry);
+  }
+
+  // 履歴の記録から、暦の同じ日へ移る。
+  function showInCalendar(date){
+    state.selectedDate = date;
+    state.viewMonth = monthOf(date);
+    refreshKoyomi(null, "選択日を" + formatDateWithWeekday(date) + "にしました。表示月は" +
+      formatMonthLabel(state.viewMonth) + "です。");
+    focusAndShow(document.querySelector(dayButtonSelector(date, false)));
   }
 
   /* ---------------- Event handling ---------------- */
@@ -1543,7 +2152,9 @@
     var recordId = el.getAttribute("data-record-id");
 
     if (action === "add-item" || action === "quick-record" || action === "edit-item" || action === "edit-record"){
-      dialogOpener = '[data-action="' + action + '"]' +
+      // 暦の選択日と履歴には同じ記録の「編集」があるので、押した側へ戻す。
+      dialogOpener = (el.closest(".kd-rec") ? ".kd-rec " : el.closest(".tl-entry") ? ".tl-entry " : "") +
+        '[data-action="' + action + '"]' +
         (id ? '[data-id="' + id + '"]' : "") +
         (recordId ? '[data-record-id="' + recordId + '"]' : "");
     }
@@ -1567,7 +2178,48 @@
     } else if (action === "edit-record"){
       editRecord(id, recordId);
     } else if (action === "delete-record"){
-      deleteRecord(id, recordId);
+      deleteRecord(id, recordId, !!el.closest(".kd-rec"));
+    } else if (action === "select-day"){
+      selectDay(el.getAttribute("data-date"), el.classList.contains("wk-day"));
+    } else if (action === "month-prev"){
+      changeViewMonth(shiftMonth(state.viewMonth, -1), '[data-action="month-prev"]');
+    } else if (action === "month-next"){
+      changeViewMonth(shiftMonth(state.viewMonth, 1), '[data-action="month-next"]');
+    } else if (action === "month-today"){
+      changeViewMonth(monthOf(todayStr()), '[data-action="month-today"]');
+    } else if (action === "month-to-selected"){
+      changeViewMonth(monthOf(state.selectedDate), '.cal-day[data-date="' + state.selectedDate + '"]');
+    } else if (action === "show-in-history"){
+      showInHistory(recordId);
+    } else if (action === "show-in-calendar"){
+      showInCalendar(el.getAttribute("data-date"));
+    }
+  });
+
+  // 月の暦の日付間は矢印キーで動く（Tabは暦に1回だけ止まる）。移動は選択を変えず、
+  // Enter / Space で選ぶ。月の端を越えるときは表示月だけが変わる。
+  byId("app").addEventListener("keydown", function(e){
+    var btn = e.target.closest && e.target.closest(".cal-day");
+    if (!btn || e.altKey || e.ctrlKey || e.metaKey) return;
+    var date = btn.getAttribute("data-date");
+    var next = null;
+    switch (e.key){
+      case "ArrowLeft": next = addDaysStr(date, -1); break;
+      case "ArrowRight": next = addDaysStr(date, 1); break;
+      case "ArrowUp": next = addDaysStr(date, -7); break;
+      case "ArrowDown": next = addDaysStr(date, 7); break;
+      case "Home": next = addDaysStr(date, -weekdayOf(date)); break;
+      case "End": next = addDaysStr(date, 6 - weekdayOf(date)); break;
+      case "PageUp": next = shiftDateByMonth(date, -1); break;
+      case "PageDown": next = shiftDateByMonth(date, 1); break;
+      default: return;
+    }
+    e.preventDefault();
+    var target = dayButtonSelector(next, false);
+    if (monthOf(next) === state.viewMonth){
+      focusSelector(target);
+    } else if (next !== date){
+      changeViewMonth(monthOf(next), target);
     }
   });
 
@@ -1619,6 +2271,11 @@
       item.records.push({ id: uid(), date: date, memo: memo });
     }
     saveData();
+    // 詳細画面では、保存した記録の日を選択日にして暦で確認できるようにする。
+    if (state.view === "detail" && state.currentItemId === item.id){
+      state.selectedDate = date;
+      state.viewMonth = monthOf(date);
+    }
     byId("recordDialog").close();
     renderApp();
     if (dialogOpener) focusSelector(dialogOpener);
