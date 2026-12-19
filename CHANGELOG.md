@@ -14,6 +14,12 @@ iSince の主要な変更履歴です。現行の使い方・仕様は [README](
 - 日付はマージまたはコミットの日付です（時刻・タイムゾーンの違いで前後1日ずれる可能性があります）。
 - 今後は、主要な変更（機能・保存形式・テーマ・ライセンスなど）を行うPRで、この文書も併せて更新します。
 
+## 2026-12-19
+
+- **CI**: GitHub Pages配備Workflow（`pages.yml`）の依存Actionを更新。`actions/checkout` v6 → v7、
+  `actions/upload-pages-artifact` v4 → v5。`configure-pages` v6・`deploy-pages` v5 は現行の最新安定版のため変更なし。
+  配備内容・実行条件・権限・アプリ本体（`iSince.html`）・保存形式は変更なし。（Issue #18）
+
 ## 2026-12-13
 
 - **表示**: 詳細画面に、実施日から記録を探す**「暦で見る」**を追加（日日のこよみ。糸満意匠室 itoman-koyomi-ui Skill 開発版0.2.0に基づく独立実装）。
